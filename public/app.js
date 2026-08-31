@@ -14,6 +14,14 @@ const state = {
             min_words: 25,
             min_likes: 0,
             filter_spam: true
+        },
+        proxy_config: {
+            enabled: false,
+            url: '',
+            username: '',
+            password: '',
+            api_key: '',
+            change_ip_url: 'https://app.proxyno1.com/api/change-key-ip/{api_key}'
         }
     },
     presets: null,
@@ -37,7 +45,51 @@ document.addEventListener('DOMContentLoaded', async () => {
     await checkScrapingStatus();
     setupEventListeners();
     setupPresetListeners();
+    fetchLiveIp(); // Kiểm tra IP Live tức thì
 });
+
+// 0. Kiểm tra IP Live Hệ thống (Trực tiếp hoặc Qua Proxy)
+async function fetchLiveIp() {
+    gatherConfigFromInputs();
+    const headerText = document.getElementById('headerLiveIpText');
+    const headerDot = document.getElementById('headerLiveIpDot');
+    const sidebarVal = document.getElementById('sidebarLiveIp');
+    const sidebarMode = document.getElementById('sidebarLiveMode');
+
+    if (headerText) headerText.textContent = 'IP: Đang check...';
+    if (headerDot) headerDot.className = 'ip-dot loading';
+    if (sidebarVal) sidebarVal.textContent = 'Đang kiểm tra...';
+
+    try {
+        const res = await fetch('/api/network/live-ip', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ proxy_config: state.config.proxy_config })
+        });
+        const data = await res.json();
+
+        if (data.success && data.ip) {
+            const isProxy = data.mode === 'proxy';
+            const displayText = `${data.ip} (${data.latencyMs}ms)`;
+
+            if (headerText) headerText.textContent = `IP: ${data.ip}`;
+            if (headerDot) headerDot.className = `ip-dot ${isProxy ? 'proxy' : 'direct'}`;
+            if (sidebarVal) sidebarVal.textContent = displayText;
+            if (sidebarMode) {
+                sidebarMode.textContent = isProxy ? '🛡️ Qua Proxy' : '🌐 Trực tiếp';
+                sidebarMode.className = `live-mode-tag ${isProxy ? 'proxy' : 'direct'}`;
+            }
+        } else {
+            if (headerText) headerText.textContent = 'IP: Lỗi check';
+            if (headerDot) headerDot.className = 'ip-dot loading';
+            if (sidebarVal) sidebarVal.textContent = data.message || 'Lỗi kết nối';
+        }
+    } catch (err) {
+        if (headerText) headerText.textContent = 'IP: Lỗi mạng';
+        if (headerDot) headerDot.className = 'ip-dot loading';
+        if (sidebarVal) sidebarVal.textContent = 'Không có mạng';
+    }
+}
 
 async function checkScrapingStatus() {
     try {
@@ -46,6 +98,7 @@ async function checkScrapingStatus() {
         setScrapingState(!!data.isScraping);
     } catch {}
 }
+
 
 // 1. Kiểm tra bài viết có đạt chuẩn Gold (Client-side fast validator)
 function isPostGold(post) {
@@ -202,7 +255,29 @@ function renderConfigForm() {
         document.getElementById('goldMinChars').value = state.config.gold_criteria.min_chars || 120;
         document.getElementById('goldMinLikes').value = state.config.gold_criteria.min_likes || 0;
     }
+
+    if (state.config.proxy_config) {
+        const pc = state.config.proxy_config;
+        const isEnabled = pc.enabled === true;
+        const toggle = document.getElementById('proxyToggle');
+        if (toggle) toggle.checked = isEnabled;
+        
+        document.getElementById('proxyUrl').value = pc.url || '';
+        document.getElementById('proxyUser').value = pc.username || '';
+        document.getElementById('proxyPass').value = pc.password || '';
+        document.getElementById('proxyApiKey').value = pc.api_key || '';
+        document.getElementById('proxyChangeUrl').value = pc.change_ip_url || 'https://app.proxyno1.com/api/change-key-ip/{api_key}';
+
+        const container = document.getElementById('proxyFieldsContainer');
+        const badge = document.getElementById('proxyStatusBadge');
+        if (container) container.classList.toggle('hidden', !isEnabled);
+        if (badge) {
+            badge.className = `proxy-badge ${isEnabled ? 'on' : 'off'}`;
+            badge.textContent = isEnabled ? 'Bật' : 'Tắt';
+        }
+    }
 }
+
 
 function toggleKeywordsVisibility(mode) {
     const kwGroup = document.getElementById('keywordsGroup');
@@ -574,7 +649,9 @@ function setupEventListeners() {
     });
 
     // Tag input cho Từ khóa
+    setupTagInput('inputKeyword', 'keyword');
     setupTagInput('keywordInput', 'keyword');
+
 
     // Lưu cấu hình
     document.getElementById('btnSaveConfig')?.addEventListener('click', async () => {
@@ -690,7 +767,128 @@ function setupEventListeners() {
         }
     });
 
+    // ==========================================
+    // 🌐 PROXY & XOAY IP EVENT LISTENERS
+    // ==========================================
+
+    // Nút làm mới IP Live (trên Sidebar & Header)
+    document.getElementById('btnRefreshLiveIp')?.addEventListener('click', fetchLiveIp);
+    document.getElementById('headerLiveIpBadge')?.addEventListener('click', fetchLiveIp);
+
+    // Toggle bật/tắt Proxy -> Tự động cập nhật Live IP
+    document.getElementById('proxyToggle')?.addEventListener('change', (e) => {
+        const isChecked = e.target.checked;
+        const container = document.getElementById('proxyFieldsContainer');
+        const badge = document.getElementById('proxyStatusBadge');
+        if (container) container.classList.toggle('hidden', !isChecked);
+        if (badge) {
+            badge.className = `proxy-badge ${isChecked ? 'on' : 'off'}`;
+            badge.textContent = isChecked ? 'Bật' : 'Tắt';
+        }
+        setTimeout(fetchLiveIp, 100);
+    });
+
+
+    // ⚡ Kiểm tra Proxy
+    document.getElementById('btnCheckProxy')?.addEventListener('click', async () => {
+        gatherConfigFromInputs();
+        const btn = document.getElementById('btnCheckProxy');
+        const badge = document.getElementById('proxyStatusBadge');
+        const liveInfo = document.getElementById('proxyLiveInfo');
+        const ipDisplay = document.getElementById('proxyCurrentIp');
+        const pingDisplay = document.getElementById('proxyPing');
+
+        btn.disabled = true;
+        btn.textContent = '⏳ Đang test...';
+        if (badge) {
+            badge.className = 'proxy-badge busy';
+            badge.textContent = 'Đang test...';
+        }
+
+        try {
+            const res = await fetch('/api/proxy/check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ proxy_config: state.config.proxy_config })
+            });
+            const data = await res.json();
+            if (data.live) {
+                if (liveInfo) liveInfo.classList.remove('hidden');
+                if (ipDisplay) ipDisplay.textContent = data.ip || 'OK';
+                if (pingDisplay) pingDisplay.textContent = `${data.latencyMs}ms`;
+                if (badge) {
+                    badge.className = 'proxy-badge on';
+                    badge.textContent = 'Live';
+                }
+                appendLog(`🌐 [Proxy Live] Kết nối thành công! IP: ${data.ip} (Ping: ${data.latencyMs}ms)`, 'success');
+            } else {
+                if (badge) {
+                    badge.className = 'proxy-badge off';
+                    badge.textContent = 'Lỗi';
+                }
+                appendLog(`❌ [Proxy Lỗi] ${data.message || 'Không thể kết nối qua Proxy'}`, 'error');
+            }
+        } catch (err) {
+            appendLog(`❌ Lỗi kiểm tra Proxy: ${err.message}`, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '⚡ Kiểm tra Proxy';
+        }
+    });
+
+    // 🔄 Xoay IP ngay
+    document.getElementById('btnRotateProxy')?.addEventListener('click', async () => {
+        gatherConfigFromInputs();
+        const btn = document.getElementById('btnRotateProxy');
+        const badge = document.getElementById('proxyStatusBadge');
+        const liveInfo = document.getElementById('proxyLiveInfo');
+        const ipDisplay = document.getElementById('proxyCurrentIp');
+        const pingDisplay = document.getElementById('proxyPing');
+
+        if (!state.config.proxy_config?.api_key) {
+            alert('Vui lòng nhập API Key xoay IP của ProxyNo1 để thực hiện đổi IP!');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = '🔄 Đang xoay...';
+        if (badge) {
+            badge.className = 'proxy-badge busy';
+            badge.textContent = 'Đang xoay...';
+        }
+        appendLog('🔄 Đang gửi yêu cầu đổi IP tới hệ thống Proxy...', 'info');
+
+        try {
+            const res = await fetch('/api/proxy/rotate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ proxy_config: state.config.proxy_config })
+            });
+            const data = await res.json();
+            if (data.success) {
+                if (liveInfo) liveInfo.classList.remove('hidden');
+                if (ipDisplay) ipDisplay.textContent = data.ip || 'Mới';
+                if (pingDisplay && data.latencyMs) pingDisplay.textContent = `${data.latencyMs}ms`;
+                if (badge) {
+                    badge.className = 'proxy-badge on';
+                    badge.textContent = 'Live';
+                }
+                appendLog(`✨ [Xoay IP thành công] IP mới: ${data.ip || ''} ${data.isDuplicate ? '(Trùng lịch sử)' : ''}`, 'success');
+                fetchLiveIp();
+            } else {
+
+                appendLog(`⚠️ [Xoay IP thất bại] ${data.message}`, 'warning');
+            }
+        } catch (err) {
+            appendLog(`❌ Lỗi xoay IP: ${err.message}`, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🔄 Xoay IP ngay';
+        }
+    });
+
     // Chọn tất cả / Bỏ chọn tất cả trên trang hiện tại
+
     document.getElementById('selectAllCheckbox')?.addEventListener('change', (e) => {
         const isChecked = e.target.checked;
         const startIdx = (state.currentPage - 1) * state.pageSize;
@@ -959,35 +1157,52 @@ window.openDetailModal = function(itemIdx) {
 
 // 8. Quản lý Tag input
 function setupTagInput(inputId, tagType) {
-    const input = document.getElementById(inputId);
+    const input = document.getElementById(inputId) || document.getElementById('inputKeyword');
+    const btnAdd = document.getElementById('btnAddKeyword');
     if (!input) return;
+
+    function addFromInput() {
+        const val = input.value.trim().replace(/^,|,$/g, '');
+        if (val) {
+            const list = state.config.keywords || [];
+            if (!list.includes(val)) {
+                list.push(val);
+                state.config.keywords = list;
+                renderTags(tagType, list);
+                renderPresetDrawer();
+            }
+            input.value = '';
+        }
+    }
 
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ',') {
             e.preventDefault();
-            const val = input.value.trim().replace(/^,|,$/g, '');
-            if (val) {
-                const list = state.config.keywords || [];
-                if (!list.includes(val)) {
-                    list.push(val);
-                    state.config.keywords = list;
-                    renderTags(tagType, list);
-                    renderPresetDrawer();
-                }
-                input.value = '';
-            }
+            addFromInput();
         }
     });
+
+    if (btnAdd) {
+        btnAdd.addEventListener('click', (e) => {
+            e.preventDefault();
+            addFromInput();
+        });
+    }
 }
 
-function renderTags(tagType, items) {
-    const container = document.getElementById(`${tagType}TagsContainer`);
+function renderTags(tagType, items = []) {
+    const container = document.getElementById(`${tagType}TagsContainer`) || document.getElementById('keywordTags') || document.getElementById(`${tagType}Tags`);
     if (!container) return;
 
-    container.querySelectorAll('.tag').forEach(t => t.remove());
+    container.innerHTML = '';
 
-    const input = document.getElementById(`${tagType}Input`);
-    items.forEach((item, idx) => {
+    // Cập nhật số lượng từ khóa
+    const countEl = document.getElementById('keywordCount') || document.getElementById('keywordCountBadge');
+    if (countEl) countEl.textContent = `${items.length.toLocaleString()} từ khóa`;
+
+    // Hiển thị tối đa 60 tags để đảm bảo mượt mà khi danh sách có 1000+ từ khóa
+    const displayItems = items.slice(0, 60);
+    displayItems.forEach((item, idx) => {
         const tag = document.createElement('span');
         tag.className = 'tag';
         tag.innerHTML = `
@@ -1000,9 +1215,20 @@ function renderTags(tagType, items) {
             renderTags(tagType, items);
             renderPresetDrawer();
         });
-        container.insertBefore(tag, input);
+        container.appendChild(tag);
     });
+
+    if (items.length > 60) {
+        const moreTag = document.createElement('span');
+        moreTag.className = 'tag tag-more';
+        moreTag.style.background = 'rgba(99, 102, 241, 0.25)';
+        moreTag.style.color = '#a5b4fc';
+        moreTag.style.fontWeight = '600';
+        moreTag.textContent = `+ và ${(items.length - 60).toLocaleString()} từ khóa khác...`;
+        container.appendChild(moreTag);
+    }
 }
+
 
 function gatherConfigFromInputs() {
     state.config.max_posts = parseInt(document.getElementById('maxPosts').value, 10) || 30;
@@ -1019,7 +1245,17 @@ function gatherConfigFromInputs() {
         min_likes: parseInt(document.getElementById('goldMinLikes')?.value, 10) || 0,
         filter_spam: true
     };
+
+    state.config.proxy_config = {
+        enabled: document.getElementById('proxyToggle')?.checked === true,
+        url: document.getElementById('proxyUrl')?.value?.trim() || '',
+        username: document.getElementById('proxyUser')?.value?.trim() || '',
+        password: document.getElementById('proxyPass')?.value?.trim() || '',
+        api_key: document.getElementById('proxyApiKey')?.value?.trim() || '',
+        change_ip_url: document.getElementById('proxyChangeUrl')?.value?.trim() || 'https://app.proxyno1.com/api/change-key-ip/{api_key}'
+    };
 }
+
 
 function setScrapingState(scraping) {
     state.isScraping = scraping;

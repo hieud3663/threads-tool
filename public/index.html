@@ -30,7 +30,12 @@
                     <span class="status-dot"></span>
                     <span id="statusText">Sẵn sàng</span>
                 </div>
+                <div id="headerLiveIpBadge" class="live-ip-pill" title="IP thực tế đang dùng (Bấm để làm mới)">
+                    <span id="headerLiveIpDot" class="ip-dot direct"></span>
+                    <span id="headerLiveIpText">IP: Đang check...</span>
+                </div>
             </div>
+
 
             <div class="header-right">
                 <button id="btnExportCsv" class="btn btn-secondary" title="Tải toàn bộ dữ liệu thô dạng Excel/CSV">
@@ -95,21 +100,22 @@
                             </div>
                         </div>
 
-                        <!-- 📚 180+ TỪ KHÓA MẪU THEO CHỦ ĐỀ -->
+                        <!-- 📚 1,200+ TỪ KHÓA MẪU THEO CHỦ ĐỀ -->
                         <div class="presets-section">
                             <div class="presets-header">
-                                <span>📚 Thư viện 180+ từ khóa mẫu:</span>
-                                <button type="button" id="btnLoadAllPresets" class="btn-preset-action">⚡ Nạp toàn bộ 180+ từ khóa</button>
+                                <span>📚 Thư viện 1,200+ từ khóa Thời sự & Điểm nóng:</span>
+                                <button type="button" id="btnLoadAllPresets" class="btn-preset-action">⚡ Nạp toàn bộ 1,200+ từ khóa</button>
                                 <button type="button" id="btnClearKeywords" class="btn-preset-action btn-danger-text">🗑️ Xóa hết</button>
                             </div>
-                            <div class="preset-categories-grid">
-                                <button type="button" class="btn-category-chip" data-category="current_events">🔥 Thời sự & Điểm nóng (72)</button>
-                                <button type="button" class="btn-category-chip" data-category="news">📰 Xã hội & Tin tức (20)</button>
-                                <button type="button" class="btn-category-chip" data-category="economy">💼 Kinh tế & Tài chính (20)</button>
-                                <button type="button" class="btn-category-chip" data-category="tech">🚀 Công nghệ & AI (18)</button>
-                                <button type="button" class="btn-category-chip" data-category="entertainment">🌟 Giải trí & Showbiz (20)</button>
-                                <button type="button" class="btn-category-chip" data-category="sports">⚽ Thể thao & Bóng đá (15)</button>
-                                <button type="button" class="btn-category-chip" data-category="lifestyle">🍜 Đời sống & Du lịch (20)</button>
+                            <div class="preset-categories-grid" id="presetCategoriesGrid">
+                                <button type="button" class="btn-category-chip" data-category="current_events">🔥 Thời sự & Pháp luật (130+)</button>
+                                <button type="button" class="btn-category-chip" data-category="economy">💰 Kinh tế & Bất động sản (150+)</button>
+                                <button type="button" class="btn-category-chip" data-category="work_life">💼 Việc làm & Công sở (100+)</button>
+                                <button type="button" class="btn-category-chip" data-category="traffic_urban">🚗 Giao thông & Hạ tầng (100+)</button>
+                                <button type="button" class="btn-category-chip" data-category="education">🎓 Giáo dục & Thi cử (80+)</button>
+                                <button type="button" class="btn-category-chip" data-category="health_environment">🌿 Y tế & Môi trường (80+)</button>
+                                <button type="button" class="btn-category-chip" data-category="tech_ai">🤖 Công nghệ & AI (80+)</button>
+                                <button type="button" class="btn-category-chip" data-category="showbiz_culture">🎭 Showbiz & Gen Z (100+)</button>
                             </div>
 
                             <div id="presetKeywordsDrawer" class="preset-keywords-drawer hidden">
@@ -120,6 +126,7 @@
                                 <div id="drawerKeywordsList" class="drawer-keywords-list"></div>
                             </div>
                         </div>
+
                     </div>
 
 
@@ -211,9 +218,91 @@
                             ⚡ Quét & Tái lọc Data Gold
                         </button>
                     </div>
+
+                    <!-- PROXY CONFIGURATION CARD -->
+                    <div class="sidebar-card proxy-card" style="margin-top: 15px;">
+
+                        <div class="card-header">
+                            <h3>🌐 Proxy & Xoay IP (ProxyNo1)</h3>
+                            <span id="proxyStatusBadge" class="proxy-badge off">Tắt</span>
+                        </div>
+
+                        <!-- LIVE IP STATUS BOX (DÙNG TRỰC TIẾP HOẶC QUA PROXY) -->
+                        <div class="live-ip-box-container">
+                            <div class="live-ip-box-header">
+                                <span class="live-ip-box-label">📡 IP Mạng Đang Dùng:</span>
+                                <button type="button" id="btnRefreshLiveIp" class="btn-text-action" title="Kiểm tra lại IP thực tế">🔄 Check IP</button>
+                            </div>
+                            <div class="live-ip-box-content">
+                                <div class="live-ip-row">
+                                    <span class="live-ip-dot-pulse"></span>
+                                    <strong id="sidebarLiveIp" class="live-ip-val">Đang kiểm tra...</strong>
+                                </div>
+                                <span id="sidebarLiveMode" class="live-mode-tag direct">🌐 Trực tiếp</span>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group toggle-row" style="margin-bottom: 8px; margin-top: 10px;">
+                            <label for="proxyToggle" class="toggle-label">
+                                <span>Bật sử dụng Proxy</span>
+                                <small>Chạy trình duyệt qua Proxy và hỗ trợ đổi IP</small>
+                            </label>
+                            <label class="switch">
+                                <input type="checkbox" id="proxyToggle">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+
+
+                        <div id="proxyFieldsContainer" class="hidden">
+                            <div class="form-group">
+                                <label class="form-label" for="proxyUrl">Proxy URL / Host:Port</label>
+                                <input type="text" id="proxyUrl" class="form-control" placeholder="vd: proxy.proxyno1.com:12345 hoặc 103.xxx:8080" />
+                            </div>
+
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label class="form-label" for="proxyUser">Username</label>
+                                    <input type="text" id="proxyUser" class="form-control" placeholder="Tùy chọn" />
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="proxyPass">Password</label>
+                                    <input type="password" id="proxyPass" class="form-control" placeholder="Tùy chọn" />
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="proxyApiKey">API Key Xoay IP (ProxyNo1)</label>
+                                <input type="text" id="proxyApiKey" class="form-control" placeholder="Nhập API Key xoay IP..." />
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="proxyChangeUrl">Link Xoay IP (Tùy chỉnh)</label>
+                                <input type="text" id="proxyChangeUrl" class="form-control" value="https://app.proxyno1.com/api/change-key-ip/{api_key}" />
+                                <small style="display:block; font-size:0.68rem; color:var(--text-muted); margin-top:2px;">Mặc định: ProxyNo1. Hỗ trợ {api_key}</small>
+                            </div>
+
+                            <div class="proxy-actions-row">
+                                <button type="button" id="btnCheckProxy" class="btn btn-sm btn-secondary flex-1">
+                                    ⚡ Kiểm tra Proxy
+                                </button>
+                                <button type="button" id="btnRotateProxy" class="btn btn-sm btn-primary flex-1">
+                                    🔄 Xoay IP ngay
+                                </button>
+                            </div>
+
+                            <div id="proxyLiveInfo" class="proxy-live-box hidden">
+                                <div class="proxy-ip-display">
+                                    <span>IP: <strong id="proxyCurrentIp">---</strong></span>
+                                    <span id="proxyPing" class="proxy-ping-badge">--ms</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- LIVE LOG CONSOLE -->
+
                 <div class="sidebar-card log-card">
                     <div class="card-header">
                         <h3>📟 Nhật ký trực tiếp (Live Logs)</h3>

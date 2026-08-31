@@ -8,6 +8,8 @@ import { runThreadsScraper } from './threads-scraper.js';
 import { exportData, deduplicatePosts } from './exporter.js';
 import { KEYWORD_CATEGORIES, ALL_PRESET_KEYWORDS } from './keyword-presets.js';
 import { isGoldPost, filterGoldDataset, DEFAULT_GOLD_CRITERIA } from './gold-filter.js';
+import { checkProxy, rotateProxyIp, checkLiveConnection, loadProxyConfigFromFile, DEFAULT_PROXY_CONFIG } from './proxy-manager.js';
+
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -83,26 +85,47 @@ app.get('/api/logs', (req, res) => {
     });
 });
 
-// 2. Lấy cấu hình
+// 2. Lấy cấu hình (Tự động nạp proxy từ file duy nhất proxy.json)
 app.get('/api/config', async (req, res) => {
     try {
-        const configData = await fs.readFile(path.join(rootDir, 'config.json'), 'utf8');
-        res.json({ success: true, config: JSON.parse(configData) });
+        const configRaw = await fs.readFile(path.join(rootDir, 'config.json'), 'utf8').catch(() => '{}');
+        const config = JSON.parse(configRaw);
+
+        // Nạp proxy_config trực tiếp từ file duy nhất proxy.json
+        let proxyConfig = DEFAULT_PROXY_CONFIG;
+        try {
+            const proxyRaw = await fs.readFile(path.join(rootDir, 'proxy.json'), 'utf8');
+            proxyConfig = JSON.parse(proxyRaw);
+        } catch {}
+
+        config.proxy_config = proxyConfig;
+        res.json({ success: true, config });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
 });
 
-// 3. Lưu cấu hình
+// 3. Lưu cấu hình (Tách bạch: config.json lưu cấu hình chung, proxy.json lưu proxy)
 app.post('/api/config', async (req, res) => {
     try {
-        const newConfig = req.body;
+        const newConfig = { ...req.body };
+        const proxyConfig = newConfig.proxy_config;
+        delete newConfig.proxy_config;
+
+        // 1. Lưu cấu hình chung vào config.json
         await fs.writeFile(path.join(rootDir, 'config.json'), JSON.stringify(newConfig, null, 2), 'utf8');
+
+        // 2. Lưu cấu hình proxy vào file duy nhất proxy.json
+        if (proxyConfig) {
+            await fs.writeFile(path.join(rootDir, 'proxy.json'), JSON.stringify(proxyConfig, null, 2), 'utf8');
+        }
+
         res.json({ success: true, message: 'Đã lưu cấu hình thành công!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
 });
+
 
 // 3.1. Lấy danh sách 100+ từ khóa mẫu theo chủ đề
 app.get('/api/keywords/presets', (req, res) => {
@@ -261,6 +284,49 @@ app.get('/api/export/gold/json', (req, res) => {
     res.download(jsonPath, 'threads_gold.json', err => {
         if (err && !res.headersSent) res.status(404).send('Chưa có file JSON Data Gold để tải.');
     });
+});
+
+
+// 7.1. Kiểm tra trạng thái Proxy
+app.post('/api/proxy/check', async (req, res) => {
+    let proxyConfig = req.body?.proxy_config;
+    if (!proxyConfig || !proxyConfig.url) {
+        proxyConfig = await loadProxyConfigFromFile();
+    }
+    try {
+        const result = await checkProxy(proxyConfig);
+        res.json(result);
+    } catch (err) {
+        res.status(500).json({ live: false, message: err.message });
+    }
+});
+
+// 7.2. Xoay IP Proxy (ProxyNo1 & API Xoay IP)
+app.post('/api/proxy/rotate', async (req, res) => {
+    let proxyConfig = req.body?.proxy_config;
+    if (!proxyConfig || !proxyConfig.api_key) {
+        proxyConfig = await loadProxyConfigFromFile();
+    }
+    try {
+        const result = await rotateProxyIp(proxyConfig);
+        res.json(result);
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+// 7.3. Kiểm tra IP Live hệ thống (Trực tiếp hoặc Proxy)
+app.post('/api/network/live-ip', async (req, res) => {
+    let proxyConfig = req.body?.proxy_config;
+    if (!proxyConfig || (!proxyConfig.url && proxyConfig.enabled !== false)) {
+        proxyConfig = await loadProxyConfigFromFile();
+    }
+    try {
+        const result = await checkLiveConnection(proxyConfig);
+        res.json(result);
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
 });
 
 

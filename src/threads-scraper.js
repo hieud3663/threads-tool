@@ -1,5 +1,7 @@
 import { chromium } from 'playwright';
 import { parseGraphQLData, setupGraphQLInterceptor } from './graphql-client.js';
+import { getPlaywrightProxy, loadProxyConfigFromFile } from './proxy-manager.js';
+
 
 
 
@@ -647,8 +649,20 @@ export async function runThreadsScraper(config = {}, { onItemCollected, abortSig
     }
     console.log('----------------------------------------------------\n');
 
+    let proxyConfig = config.proxy_config;
+    if (!proxyConfig || (!proxyConfig.url && proxyConfig.enabled !== false)) {
+        proxyConfig = await loadProxyConfigFromFile();
+    }
+    const playwrightProxy = getPlaywrightProxy(proxyConfig);
+
+    if (playwrightProxy) {
+        console.log(`[🌐 Proxy] Đang chạy qua Proxy: \x1b[36m${playwrightProxy.server}\x1b[0m (User: ${playwrightProxy.username ? '***' : 'None'})`);
+    }
+
+
     const browser = await chromium.launch({
         headless,
+        proxy: playwrightProxy,
         args: [
             '--disable-blink-features=AutomationControlled',
             '--no-sandbox',
@@ -659,10 +673,33 @@ export async function runThreadsScraper(config = {}, { onItemCollected, abortSig
     const context = await browser.newContext({
         viewport: { width: 1366, height: 900 },
         userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        locale: 'vi-VN'
+        locale: 'vi-VN',
+        proxy: playwrightProxy
     });
 
+    if (playwrightProxy && playwrightProxy.username && playwrightProxy.password) {
+        await context.setHTTPCredentials({
+            username: playwrightProxy.username,
+            password: playwrightProxy.password
+        });
+    }
+
+    // 🛡️ Kiểm tra & Xác thực IP thực tế của chính trình duyệt Playwright vừa khởi tạo
+    try {
+        const verifyPage = await context.newPage();
+        const ipRes = await verifyPage.goto('https://api.ipify.org/?format=json', { timeout: 8000 }).catch(() => null);
+        if (ipRes && ipRes.ok()) {
+            const body = await ipRes.json().catch(() => null);
+            if (body?.ip) {
+                console.log(`[🛡️ Playwright Outbound IP] IP thực tế của toàn bộ request: \x1b[32m${body.ip}\x1b[0m ${playwrightProxy ? '(Đã qua Proxy 100% ✔)' : '(Trực tiếp)'}`);
+            }
+        }
+        await verifyPage.close().catch(() => {});
+    } catch {}
+
+
     let allResults = [];
+
 
     try {
         if (mode === 'feed' || mode === 'latest') {
