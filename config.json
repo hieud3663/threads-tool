@@ -1,0 +1,19 @@
+{
+  "mode": "search",
+  "keywords": [
+    "hot trend"
+  ],
+  "max_posts": 20,
+  "concurrency": 3,
+  "search_filter": "top",
+  "start_date": null,
+  "end_date": null,
+  "headless": true,
+  "only_vietnamese": true,
+  "gold_criteria": {
+    "min_chars": 120,
+    "min_words": 25,
+    "min_likes": 0,
+    "filter_spam": true
+  }
+}
