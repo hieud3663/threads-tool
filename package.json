@@ -1,0 +1,32 @@
+{
+  "name": "threads-scraper-pro",
+  "version": "1.0.0",
+  "description": "Powerful Threads Scraper for Search, Posts, Profiles & Engagement with Modern Web UI - No login, No captcha required",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "ui": "node src/server.js",
+    "dev": "node src/server.js",
+    "scrape": "node src/index.js --run",
+    "scrape:search": "node src/index.js --mode=search",
+    "scrape:profile": "node src/index.js --mode=profile"
+  },
+  "keywords": [
+    "threads",
+    "scraper",
+    "meta",
+    "crawler",
+    "social-media",
+    "threads-api",
+    "dashboard"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "playwright": "^1.50.1",
+    "ws": "^8.21.3"
+  }
+}

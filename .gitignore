@@ -1,0 +1,45 @@
+# ==========================================
+# 📦 Node Dependencies
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# ==========================================
+# 🎭 Playwright & Browser Cache
+# ==========================================
+.playwright/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# ==========================================
+# 📊 Scraper Data Outputs & Logs
+# ==========================================
+output/*.json
+output/*.csv
+output/*.png
+!output/.gitkeep
+downloads/
+*.log
+.temp/
+tmp/
+
+# ==========================================
+# 🔑 Environment & Credentials
+# ==========================================
+.env
+.env.local
+.env.*.local
+
+# ==========================================
+# 💻 OS & IDE Meta
+# ==========================================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
