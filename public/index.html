@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Threads Scraper Pro - Bảng Điều Khiển Cào Dữ Liệu</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo-wrapper">
+                    <svg class="threads-logo" viewBox="0 0 28 32" fill="currentColor">
+                        <path d="M28 32s-4.714-1.855-8.527-3.34H3.437C1.54 28.66 0 27.026 0 25.013V3.644C0 1.633 1.54 0 3.437 0h21.125c1.898 0 3.437 1.632 3.437 3.645v18.404H28V32zm-4.139-11.982a.88.88 0 00-1.292-.105c-.03.026-3.015 2.681-8.57 2.681-5.486 0-8.517-2.636-8.571-2.684a.88.88 0 00-1.29.107 1.01 1.01 0 00-.219.708.992.992 0 00.318.664c.142.128 3.537 3.15 9.762 3.15 6.226 0 9.621-3.022 9.763-3.15a.992.992 0 00.317-.664 1.01 1.01 0 00-.218-.707z"/>
+                    </svg>
+                    <div>
+                        <div class="logo-title">Threads Scraper <span class="badge-pro">PRO</span></div>
+                        <div class="logo-subtitle">No Login • No Captcha • Multi-threaded • Fast Export</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-center">
+                <div id="statusIndicator" class="status-badge status-idle">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Sẵn sàng</span>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <button id="btnExportCsv" class="btn btn-secondary" title="Tải toàn bộ dữ liệu thô dạng Excel/CSV">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                    Tất cả (CSV)
+                </button>
+                <button id="btnExportJson" class="btn btn-secondary" title="Tải toàn bộ dữ liệu thô dạng JSON">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    Tất cả (JSON)
+                </button>
+                <button id="btnExportGoldCsv" class="btn btn-gold" title="Tải riêng tập dữ liệu Data Gold (Chất lượng cao) dạng CSV">
+                    <span>💎 Gold (CSV)</span>
+                </button>
+                <button id="btnExportGoldJson" class="btn btn-gold" title="Tải riêng tập dữ liệu Data Gold dạng JSON">
+                    <span>💎 Gold (JSON)</span>
+                </button>
+                <button id="btnStartScrape" class="btn btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Bắt đầu cào
+                </button>
+                <button id="btnStopScrape" class="btn btn-danger hidden">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/><line x1="9" y1="9" x2="9" y2="15"/><line x1="15" y1="9" x2="15" y2="15"/></svg>
+                    Tạm dừng / Dừng cào
+                </button>
+            </div>
+
+
+        </header>
+
+        <!-- MAIN CONTENT LAYOUT -->
+        <div class="main-layout">
+            <!-- LEFT PANEL: CONFIGURATION -->
+            <aside class="config-sidebar">
+                <div class="sidebar-card">
+                    <div class="card-header">
+                        <h3>⚙️ Cấu hình Scraper</h3>
+                        <button id="btnSaveConfig" class="btn-text" title="Lưu cấu hình">💾 Lưu</button>
+                    </div>
+
+                    <!-- MODE SELECTOR -->
+                    <div class="form-group">
+                        <label class="form-label">🎯 Chế độ cào</label>
+                        <div class="mode-tabs">
+                            <button type="button" class="mode-tab active" data-mode="feed">🌟 Bảng tin Mới nhất</button>
+                            <button type="button" class="mode-tab" data-mode="search">🏷️ Tìm theo Từ khóa</button>
+                        </div>
+                    </div>
+
+                    <!-- KEYWORDS INPUT (CHỈ HIỆN KHI Ở CHẾ ĐỘ SEARCH) -->
+                    <div id="keywordsGroup" class="form-group hidden">
+
+
+                        <div class="label-row">
+                            <label class="form-label">🏷️ Danh sách từ khóa tìm kiếm</label>
+                            <span id="keywordCount" class="badge-count">0 từ khóa</span>
+                        </div>
+                        <div class="tag-input-container">
+                            <div id="keywordTags" class="tag-list"></div>
+                            <div class="tag-add-box">
+                                <input type="text" id="inputKeyword" placeholder="Nhập từ khóa và nhấn Enter..." />
+                                <button type="button" id="btnAddKeyword" class="btn-mini">+</button>
+                            </div>
+                        </div>
+
+                        <!-- 📚 180+ TỪ KHÓA MẪU THEO CHỦ ĐỀ -->
+                        <div class="presets-section">
+                            <div class="presets-header">
+                                <span>📚 Thư viện 180+ từ khóa mẫu:</span>
+                                <button type="button" id="btnLoadAllPresets" class="btn-preset-action">⚡ Nạp toàn bộ 180+ từ khóa</button>
+                                <button type="button" id="btnClearKeywords" class="btn-preset-action btn-danger-text">🗑️ Xóa hết</button>
+                            </div>
+                            <div class="preset-categories-grid">
+                                <button type="button" class="btn-category-chip" data-category="current_events">🔥 Thời sự & Điểm nóng (72)</button>
+                                <button type="button" class="btn-category-chip" data-category="news">📰 Xã hội & Tin tức (20)</button>
+                                <button type="button" class="btn-category-chip" data-category="economy">💼 Kinh tế & Tài chính (20)</button>
+                                <button type="button" class="btn-category-chip" data-category="tech">🚀 Công nghệ & AI (18)</button>
+                                <button type="button" class="btn-category-chip" data-category="entertainment">🌟 Giải trí & Showbiz (20)</button>
+                                <button type="button" class="btn-category-chip" data-category="sports">⚽ Thể thao & Bóng đá (15)</button>
+                                <button type="button" class="btn-category-chip" data-category="lifestyle">🍜 Đời sống & Du lịch (20)</button>
+                            </div>
+
+                            <div id="presetKeywordsDrawer" class="preset-keywords-drawer hidden">
+                                <div class="drawer-header">
+                                    <span id="drawerCategoryTitle">Danh sách từ khóa</span>
+                                    <button type="button" id="btnAddCategoryAll" class="btn-text-action">+ Thêm toàn bộ nhóm này</button>
+                                </div>
+                                <div id="drawerKeywordsList" class="drawer-keywords-list"></div>
+                            </div>
+                        </div>
+                    </div>
+
+
+
+
+                    <!-- PARAMETERS GRID -->
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="maxPosts" title="Số bài cần thu thập cho MỖI từ khóa (hoặc tổng bài nếu cào Bảng tin)">
+                                📦 Số bài / từ khóa (hoặc Feed)
+                            </label>
+                            <input type="number" id="maxPosts" min="1" max="500" value="20" class="form-control" />
+                            <small style="display:block; font-size:0.68rem; color:var(--text-muted); margin-top:3px;">Cuộn liên tục đến khi đạt đủ số bài</small>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="concurrency">⚡ Số luồng song song</label>
+                            <input type="number" id="concurrency" min="1" max="10" value="3" class="form-control" />
+                            <small style="display:block; font-size:0.68rem; color:var(--text-muted); margin-top:3px;">Số từ khóa cào cùng lúc (1-10)</small>
+                        </div>
+                    </div>
+
+
+                    <!-- SORT FILTER -->
+                    <div class="form-group">
+                        <label class="form-label">🔎 Thứ tự sắp xếp</label>
+                        <select id="searchFilter" class="form-control">
+                            <option value="top">🔥 Top / Phổ biến nhất</option>
+                            <option value="recent">🕒 Recent / Mới nhất</option>
+                        </select>
+                    </div>
+
+                    <!-- DATE RANGE FILTER -->
+                    <div class="form-group">
+                        <label class="form-label">📅 Lọc theo khoảng ngày</label>
+                        <div class="date-range-row">
+                            <input type="date" id="startDate" class="form-control" title="Từ ngày" />
+                            <span class="date-sep">→</span>
+                            <input type="date" id="endDate" class="form-control" title="Đến ngày" />
+                        </div>
+                        <div class="quick-dates">
+                            <button type="button" class="btn-chip" data-days="0">Hôm nay</button>
+                            <button type="button" class="btn-chip" data-days="7">7 ngày</button>
+                            <button type="button" class="btn-chip" data-days="30">30 ngày</button>
+                            <button type="button" class="btn-chip" data-days="all">Tất cả</button>
+                        </div>
+                    </div>
+
+                    <!-- VIETNAMESE ONLY TOGGLE -->
+                    <div class="form-group toggle-row">
+                        <label for="vnOnlyToggle" class="toggle-label">
+                            <span>🇻🇳 Chỉ lấy bài viết Tiếng Việt</span>
+                            <small>Tự động lọc bỏ bài tiếng Trung, Nhật, Hàn, Anh...</small>
+                        </label>
+                        <label class="switch">
+                            <input type="checkbox" id="vnOnlyToggle" checked>
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+
+                    <!-- HEADLESS TOGGLE -->
+                    <div class="form-group toggle-row">
+                        <label for="headlessToggle" class="toggle-label">
+                            <span>Chạy trình duyệt ẩn ngầm (Headless)</span>
+                            <small>Bật để tiết kiệm RAM và chạy nhanh hơn</small>
+                        </label>
+                        <label class="switch">
+                            <input type="checkbox" id="headlessToggle" checked>
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                    <!-- GOLD CRITERIA CARD -->
+                    <div class="sidebar-card gold-criteria-card" style="margin-top: 15px;">
+                        <div class="card-header">
+                            <h3>💎 Tiêu chí Data Gold</h3>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="goldMinChars">Độ dài tối thiểu</label>
+                                <input type="number" id="goldMinChars" min="30" max="1000" value="120" class="form-control" />
+                                <small style="display:block; font-size:0.68rem; color:var(--text-muted); margin-top:3px;">Ký tự (Mặc định 120)</small>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="goldMinLikes">Lượt like tối thiểu</label>
+                                <input type="number" id="goldMinLikes" min="0" max="500" value="0" class="form-control" />
+                                <small style="display:block; font-size:0.68rem; color:var(--text-muted); margin-top:3px;">Likes (Mặc định 0)</small>
+                            </div>
+                        </div>
+                        <button type="button" id="btnReevaluateGold" class="btn btn-sm btn-gold-outline w-100" style="margin-top: 10px; width: 100%;">
+                            ⚡ Quét & Tái lọc Data Gold
+                        </button>
+                    </div>
+                </div>
+
+                <!-- LIVE LOG CONSOLE -->
+                <div class="sidebar-card log-card">
+                    <div class="card-header">
+                        <h3>📟 Nhật ký trực tiếp (Live Logs)</h3>
+                        <button id="btnClearLogs" class="btn-text">Xóa log</button>
+                    </div>
+                    <div id="logConsole" class="log-console">
+                        <div class="log-line log-system">[Hệ thống] Đang lắng nghe luồng sự kiện...</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT PANEL: STATS & DATA TABLE -->
+            <main class="content-area">
+                <!-- STATS CARDS -->
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-posts">📝</div>
+                        <div class="stat-content">
+                            <div id="statTotalPosts" class="stat-value">0</div>
+                            <div class="stat-label">Tổng bài viết đã cào</div>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-gold">
+                        <div class="stat-icon icon-gold">💎</div>
+                        <div class="stat-content">
+                            <div id="statTotalGold" class="stat-value text-gold">0</div>
+                            <div class="stat-label">Data Gold chất lượng</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon icon-users">👥</div>
+                        <div class="stat-content">
+                            <div id="statTotalAuthors" class="stat-value">0</div>
+                            <div class="stat-label">Tác giả độc nhất</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon icon-likes">❤️</div>
+                        <div class="stat-content">
+                            <div id="statTotalLikes" class="stat-value">0</div>
+                            <div class="stat-label">Tổng lượt thích</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon icon-replies">💬</div>
+                        <div class="stat-content">
+                            <div id="statTotalReplies" class="stat-value">0</div>
+                            <div class="stat-label">Tổng lượt phản hồi</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TABLE CARD -->
+                <div class="table-card">
+                    <!-- TABLE TABS HEADER -->
+                    <div class="table-tabs-header">
+                        <button type="button" class="table-tab active" data-tab="all" id="tabAllData">
+                            📋 Tất cả dữ liệu (<span id="countAllData">0</span>)
+                        </button>
+                        <button type="button" class="table-tab tab-gold" data-tab="gold" id="tabGoldData">
+                            💎 Data Gold chất lượng (<span id="countGoldData">0</span>)
+                        </button>
+                    </div>
+
+                    <!-- TABLE TOOLBAR -->
+                    <div class="table-toolbar">
+
+                        <div class="toolbar-left">
+                            <div class="search-box">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" id="tableSearchInput" placeholder="Tìm kiếm theo nội dung, tác giả, từ khóa..." />
+                            </div>
+                            <select id="filterMedia" class="form-control-sm">
+                                <option value="all">Tất cả bài viết</option>
+                                <option value="media_only">Chỉ bài có ảnh/video</option>
+                                <option value="text_only">Chỉ bài văn bản</option>
+                            </select>
+                        </div>
+                        <div class="toolbar-right">
+                            <button id="btnDeleteSelected" class="btn btn-sm btn-danger hidden" title="Xóa các bài viết đã chọn">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                <span id="btnDeleteSelectedText">Xóa đã chọn (0)</span>
+                            </button>
+                            <button id="btnDeduplicate" class="btn btn-sm btn-secondary" title="Quét và loại bỏ các bài viết trùng lặp trong dữ liệu">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                                🧹 Lọc trùng lặp
+                            </button>
+                            <button id="btnRefreshData" class="btn btn-sm btn-secondary" title="Làm mới dữ liệu">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                Làm mới
+                            </button>
+
+                            <button id="btnClearData" class="btn btn-sm btn-secondary" title="Xóa toàn bộ dữ liệu">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                Xóa tất cả
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- DATA TABLE CONTAINER -->
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px; text-align: center;">
+                                        <input type="checkbox" id="selectAllCheckbox" class="custom-checkbox" title="Chọn tất cả bài viết trên trang" />
+                                    </th>
+                                    <th style="width: 50px;">#</th>
+                                    <th style="width: 220px;">Tác giả</th>
+                                    <th>Nội dung bài viết</th>
+                                    <th style="width: 110px;">Media</th>
+                                    <th style="width: 140px;">Tương tác</th>
+                                    <th style="width: 140px;">Thời gian</th>
+
+                                    <th style="width: 120px;">Từ khóa</th>
+                                    <th style="width: 80px;">Link</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <tr>
+                                    <td colspan="8" class="empty-state">
+                                        <div class="empty-box">
+                                            <div class="empty-icon">📭</div>
+                                            <p>Chưa có dữ liệu bài viết. Hãy cấu hình bên trái và nhấn <strong>Bắt đầu cào</strong>!</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- TABLE PAGINATION -->
+                    <div class="table-footer">
+                        <div class="footer-info" id="paginationInfo">Hiển thị 0 bài viết</div>
+                        <div class="pagination-controls">
+                            <button id="btnPrevPage" class="btn-mini" disabled>◀ Trước</button>
+                            <span id="pageIndicator" class="page-indicator">Trang 1 / 1</span>
+                            <button id="btnNextPage" class="btn-mini" disabled>Sau ▶</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- DETAIL MODAL -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalAuthor">Chi tiết bài viết</h3>
+                <button class="modal-close" id="btnCloseModal">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- CUSTOM CONFIRMATION MODAL -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content modal-confirm-content">
+            <div class="modal-header">
+                <h3 id="confirmModalTitle">⚠️ Xác nhận hành động</h3>
+                <button class="modal-close" id="btnCloseConfirmModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="confirm-icon-box">🗑️</div>
+                <p id="confirmModalMessage" class="confirm-message">Bạn có chắc chắn muốn xóa toàn bộ kết quả bài viết đã cào không? Thao tác này không thể hoàn tác.</p>
+                <div class="confirm-actions">
+                    <button type="button" id="btnCancelConfirm" class="btn btn-secondary">Hủy bỏ</button>
+                    <button type="button" id="btnExecuteConfirm" class="btn btn-danger">Xác nhận xóa</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script src="app.js"></script>
+</body>
+</html>
